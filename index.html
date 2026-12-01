@@ -463,6 +463,9 @@
   .trade-sum>div{background:var(--surface);border:1px solid rgba(0,0,0,.07);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow-sm)}
   .trade-sum span{display:block;font-size:11.5px;color:var(--ink-3);font-weight:600;margin-bottom:2px}
   .trade-sum b{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+  .trade-sum3{grid-template-columns:1fr 1fr 1fr}
+  .trade-sum3 b{font-size:15px}
+  .trade-sum-h{font-size:12px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;margin:0 2px 6px}
   .card.trade-type{align-items:center;padding:12px 13px;cursor:pointer}
   .trade-body{flex:1;min-width:0}
   .trade-title{font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -756,7 +759,7 @@
 
 <div class="toast" id="toast"></div>
 
-<div class="app-version">v01.12.2026 12:30</div>
+<div class="app-version">v01.12.2026 13:00</div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -1267,13 +1270,24 @@ console.assert(tradeCalc({buy:100,costs:[],sell:null}).profit===null,"tradeCalc 
 
 function tradeSummaryHTML(trades){
   if(!trades.length)return "";
-  let profit=0,revenue=0,soldN=0,stockN=0,stockVal=0;
+  const since=Date.now()-31*864e5;
+  let profit=0,revenue=0,soldN=0,stockN=0,stockVal=0,mProfit=0,mRevenue=0,mSpent=0;
   trades.forEach(n=>{
     const d=tradeData(n),c=tradeCalc(d);
-    if(c.sold){soldN++;revenue+=money(d.sell);profit+=c.profit;}
-    else{stockN++;stockVal+=c.spent;}
+    if(n.ts>=since)mSpent+=c.spent; // wydatki liczone wg daty dodania transakcji
+    if(c.sold){
+      soldN++;revenue+=money(d.sell);profit+=c.profit;
+      if((d.soldAt||n.ts)>=since){mRevenue+=money(d.sell);mProfit+=c.profit;} // starsze wpisy bez soldAt: data dodania
+    }else{stockN++;stockVal+=c.spent;}
   });
-  return `<div class="trade-sum">
+  return `<div class="trade-sum-h">Ostatnie 31 dni</div>
+  <div class="trade-sum trade-sum3">
+    <div><span>Zarobione</span><b class="${mProfit>=0?"pos":"neg"}">${signed(mProfit)}</b></div>
+    <div><span>Wydane</span><b>${zl(mSpent)}</b></div>
+    <div><span>Przychód</span><b>${zl(mRevenue)}</b></div>
+  </div>
+  <div class="trade-sum-h">Łącznie</div>
+  <div class="trade-sum">
     <div><span>Zysk (sprzedane)</span><b class="${profit>=0?"pos":"neg"}">${signed(profit)}</b></div>
     <div><span>Sprzedane</span><b>${soldN} szt.</b></div>
     <div><span>W sprzedaży</span><b>${stockN} szt. · ${zl(stockVal)}</b></div>
@@ -1346,6 +1360,8 @@ $("#sheetTrade").addEventListener("input",updateTradeResult);
 async function saveTrade(){
   const d=readTradeForm();
   if(!d.model){toast("Podaj model");$("#trModel").focus();return;}
+  const prev=tradeEditId?notes.find(x=>x.id===tradeEditId):null;
+  if(d.sell!=null)d.soldAt=(prev&&tradeData(prev).soldAt)||Date.now();
   const text=JSON.stringify(d);
   try{
     if(tradeEditId){
