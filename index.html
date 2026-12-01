@@ -540,7 +540,7 @@
       <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
       Dokument
     </button>
-    <button class="fab-sub" id="fabTrade" onclick="openTradeSheet()" style="display:none;color:#059669">
+    <button class="fab-sub" id="fabTrade" onclick="openTradeSheet()" style="color:#059669">
       <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
       Transakcja
     </button>
@@ -756,7 +756,7 @@
 
 <div class="toast" id="toast"></div>
 
-<div class="app-version">v01.12.2026 12:00</div>
+<div class="app-version">v01.12.2026 12:30</div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -1036,7 +1036,6 @@ function renderHead(){
   if(activeFolder===ALL_ID){
     $("#headBadge").className="badge g-indigo";$("#headBadge").style.cssText="--dot-stroke:#fff";
     $("#headBadge").innerHTML=`<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>`;
-    $("#fabTrade").style.display="none";
     $("#headTitle").textContent="Wszystkie";
     const total=notes.filter(n=>!n.done).length;
     $("#headSub").textContent=total?`${total} do zrobienia • wszystkie foldery`:"Wszystkie foldery";
@@ -1053,9 +1052,7 @@ function renderHead(){
   const total=notes.filter(n=>n.folder===f.id&&!n.done).length;
   const subTxt=activeSub?` › ${(f.subs.find(s=>s.id===activeSub)||{}).name}`:"";
   $("#headSub").textContent=(total?`${total} do zrobienia`:"Brak aktywnych")+subTxt;
-  const isHandel=f.id===HANDEL_ID;
-  $("#fabTrade").style.display=isHandel?"flex":"none";
-  if(isHandel)$("#headSub").textContent=`${notes.filter(n=>n.folder===f.id&&n.type==="trade").length} transakcji`+subTxt;
+  if(f.id===HANDEL_ID)$("#headSub").textContent=`${notes.filter(n=>n.folder===f.id&&n.type==="trade").length} transakcji`+subTxt;
   $("#addSubBtn").style.display="grid";
   $("#addSubBtn").onclick=()=>openSubSheet(f.id);
   $("#editFolderBtn").style.display=["praca","zakupy","inne"].includes(f.id)?"grid":"grid";
