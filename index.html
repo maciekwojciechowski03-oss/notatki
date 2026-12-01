@@ -458,6 +458,25 @@
   .lock-btn:disabled{opacity:.5;cursor:default}
   .lock-error{font-size:13px;color:var(--red);margin-top:12px;min-height:18px}
 
+  /* ── Handel: transakcje ── */
+  .trade-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .trade-sum>div{background:var(--surface);border:1px solid rgba(0,0,0,.07);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow-sm)}
+  .trade-sum span{display:block;font-size:11.5px;color:var(--ink-3);font-weight:600;margin-bottom:2px}
+  .trade-sum b{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+  .card.trade-type{align-items:center;padding:12px 13px;cursor:pointer}
+  .trade-body{flex:1;min-width:0}
+  .trade-title{font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trade-line{font-size:12px;color:var(--ink-2);margin:2px 0}
+  .trade-profit{font-size:15px;font-weight:700;white-space:nowrap;flex-shrink:0;padding:0 4px}
+  .pos{color:var(--green)!important}.neg{color:var(--red)!important}.pend{color:var(--ink-3)!important;font-size:12px}
+  .tr-cost{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+  .tr-cost .inp{padding:10px 12px}
+  .tr-cost .inp:first-child{flex:1.4}.tr-cost .inp:nth-child(2){flex:1}
+  .tr-quick{display:flex;gap:6px;flex-wrap:wrap}
+  .tr-quick button{border:none;background:var(--chip-bg);color:var(--chip-ink);font-family:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:10px;cursor:pointer}
+  .tr-result{background:var(--field-bg);border-radius:14px;padding:12px 15px;margin-bottom:18px;font-size:14px;color:var(--ink-2);line-height:1.6}
+  .tr-result b{color:var(--ink)}
+
   /* ── wersja strony ── */
   .app-version{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 4px);font-size:10px;color:var(--ink-3);z-index:500;pointer-events:none;opacity:.75}
 </style>
@@ -520,6 +539,10 @@
     <button class="fab-sub doc-btn" id="fabDoc" onclick="openDocEditor()">
       <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
       Dokument
+    </button>
+    <button class="fab-sub" id="fabTrade" onclick="openTradeSheet()" style="display:none;color:#059669">
+      <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      Transakcja
     </button>
     <button class="fab-sub" id="fabNote" onclick="openNoteSheet()">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -616,6 +639,31 @@
 </div>
 
 <!-- modal: nowy folder -->
+<!-- modal: transakcja (folder Handel) -->
+<div class="sheet" id="sheetTrade">
+  <div class="grip"></div>
+  <h3 id="trHead">Nowa transakcja</h3>
+  <div class="desc">Kupno, koszty i sprzedaż — zysk liczy się sam.</div>
+  <div class="field"><label for="trModel">Model</label><input class="inp" id="trModel" placeholder="Np. iPhone 13 128GB"></div>
+  <div class="field"><label for="trBuy">Cena zakupu (zł)</label><input class="inp" id="trBuy" inputmode="decimal" placeholder="0"></div>
+  <div class="field">
+    <label>Koszty</label>
+    <div id="trCosts"></div>
+    <div class="tr-quick">
+      <button type="button" onclick="addCostRow('Paliwo')">+ Paliwo</button>
+      <button type="button" onclick="addCostRow('Ogłoszenie')">+ Ogłoszenie</button>
+      <button type="button" onclick="addCostRow('Promowanie')">+ Promowanie</button>
+      <button type="button" onclick="addCostRow('')">+ Inny</button>
+    </div>
+  </div>
+  <div class="field"><label for="trSell">Cena sprzedaży (zł) — puste = jeszcze nie sprzedany</label><input class="inp" id="trSell" inputmode="decimal" placeholder="Nie sprzedany"></div>
+  <div class="tr-result" id="trResult"></div>
+  <div class="sheet-actions">
+    <button class="btn btn-ghost" onclick="closeSheets()">Anuluj</button>
+    <button class="btn btn-primary" onclick="saveTrade()">Zapisz</button>
+  </div>
+</div>
+
 <div class="sheet" id="sheetFolder">
   <div class="grip"></div>
   <h3>Nowy folder</h3>
@@ -708,7 +756,7 @@
 
 <div class="toast" id="toast"></div>
 
-<div class="app-version">v18.07.2026 12:35</div>
+<div class="app-version">v01.12.2026 12:00</div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -774,7 +822,8 @@ const ICONS={
   gwiazda:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.8 1-5.8L3.5 9.2l5.9-.9z"/>',
   serce:'<path d="M12 20s-7-4.3-9-8.5C1.5 8 3.5 5 6.5 5c2 0 3 1.2 3.5 2 .5-.8 1.5-2 3.5-2 3 0 5 3 3.5 6.5C19 15.7 12 20 12 20z"/>',
   bateria:'<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M21 11v2"/><path d="M7 12h5"/>',
-  flaga:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'
+  flaga:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  handel:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'
 };
 const ICON_KEYS=Object.keys(ICONS);
 const COLORS=["blue","green","gray","purple","orange","pink","teal","indigo","red","yellow","cyan","lime"];
@@ -809,6 +858,7 @@ const ICO={
 };
 
 const ALL_ID="__all__";
+const HANDEL_ID="handel";
 let notes=[],folders=[],activeFolder=ALL_ID,activeSub=null;
 let editing=null,doneCollapsed=true,searchQuery="";
 let editFolderId=null; // tryb edycji w modalu folderu
@@ -838,6 +888,7 @@ async function load(){
     const d=await r.json();
     notes=d.notes||[];folders=d.folders||[];
     if(!folders.length)folders=[{id:"inne",name:"Inne",icon:"inne",grad:"gray",subs:[]}];
+    if(!F(HANDEL_ID)){folders.push({id:HANDEL_ID,name:"Handel",icon:"handel",grad:"green",subs:[]});saveFolders();}
     if(activeFolder!==ALL_ID&&!F(activeFolder))activeFolder=folders[0].id;
     if(activeSub&&!(F(activeFolder).subs||[]).some(s=>s.id===activeSub))activeSub=null;
     renderAll();
@@ -985,6 +1036,7 @@ function renderHead(){
   if(activeFolder===ALL_ID){
     $("#headBadge").className="badge g-indigo";$("#headBadge").style.cssText="--dot-stroke:#fff";
     $("#headBadge").innerHTML=`<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>`;
+    $("#fabTrade").style.display="none";
     $("#headTitle").textContent="Wszystkie";
     const total=notes.filter(n=>!n.done).length;
     $("#headSub").textContent=total?`${total} do zrobienia • wszystkie foldery`:"Wszystkie foldery";
@@ -1001,6 +1053,9 @@ function renderHead(){
   const total=notes.filter(n=>n.folder===f.id&&!n.done).length;
   const subTxt=activeSub?` › ${(f.subs.find(s=>s.id===activeSub)||{}).name}`:"";
   $("#headSub").textContent=(total?`${total} do zrobienia`:"Brak aktywnych")+subTxt;
+  const isHandel=f.id===HANDEL_ID;
+  $("#fabTrade").style.display=isHandel?"flex":"none";
+  if(isHandel)$("#headSub").textContent=`${notes.filter(n=>n.folder===f.id&&n.type==="trade").length} transakcji`+subTxt;
   $("#addSubBtn").style.display="grid";
   $("#addSubBtn").onclick=()=>openSubSheet(f.id);
   $("#editFolderBtn").style.display=["praca","zakupy","inne"].includes(f.id)?"grid":"grid";
@@ -1082,6 +1137,7 @@ function renderList(){
     }
     return;
   }
+  if(!searching&&activeFolder===HANDEL_ID)html+=tradeSummaryHTML(active.filter(n=>n.type==="trade"));
   // w widoku Wszystkie/szukania numeracja ciągła; w folderze od 1
   html+=`<div class="notes-block">${active.map((n,i)=>cardHTML(n,i+1)).join("")}</div>`;
   if(done.length){
@@ -1096,6 +1152,7 @@ function renderList(){
 }
 
 function cardHTML(n,idx){
+  if(n.type==="trade")return tradeCardHTML(n);
   // Karta dokumentu
   if(n.type==="doc"){
     const f=F(n.folder);
@@ -1184,6 +1241,129 @@ async function del(id){
   if(!confirm("Usunąć tę notatkę?"))return;
   try{await fetch(API+"/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});notes=notes.filter(x=>x.id!==id);toast("Usunięto");renderAll();}
   catch(e){toast("Nie udało się usunąć");}
+}
+
+// ---------- HANDEL: TRANSAKCJE ----------
+// Dane transakcji trzymane jako JSON w n.text (type:"trade"), więc worker nie wymaga zmian.
+function money(v){
+  let s=String(v??"").replace(/\s|zł/gi,"");
+  if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,""); // "1.200" = tysiąc dwieście
+  const x=parseFloat(s.replace(",","."));
+  return Number.isFinite(x)?x:0;
+}
+function zl(x){return (Math.round(x*100)/100).toLocaleString("pl-PL",{maximumFractionDigits:2})+" zł";}
+function signed(x){return (x>0?"+":"")+zl(x);}
+function numIn(x){return x==null||x===""?"":String(x).replace(".",",");}
+function tradeData(n){
+  try{const d=JSON.parse(n.text);if(d&&typeof d==="object")return d;}catch(e){}
+  return {model:n.title||n.text||"",buy:0,costs:[],sell:null};
+}
+function tradeCalc(d){
+  const costs=(d.costs||[]).reduce((s,c)=>s+money(c.amount),0);
+  const spent=money(d.buy)+costs;
+  const sold=d.sell!=null&&d.sell!=="";
+  return {costs,spent,sold,profit:sold?money(d.sell)-spent:null};
+}
+console.assert(money("1 200,50")===1200.5&&money("1.200")===1200&&money("99.99")===99.99&&money("")===0,"money()");
+console.assert(tradeCalc({buy:1500,costs:[{amount:50},{amount:"30,5"}],sell:2000}).profit===419.5,"tradeCalc sold");
+console.assert(tradeCalc({buy:100,costs:[],sell:null}).profit===null,"tradeCalc unsold");
+
+function tradeSummaryHTML(trades){
+  if(!trades.length)return "";
+  let profit=0,revenue=0,soldN=0,stockN=0,stockVal=0;
+  trades.forEach(n=>{
+    const d=tradeData(n),c=tradeCalc(d);
+    if(c.sold){soldN++;revenue+=money(d.sell);profit+=c.profit;}
+    else{stockN++;stockVal+=c.spent;}
+  });
+  return `<div class="trade-sum">
+    <div><span>Zysk (sprzedane)</span><b class="${profit>=0?"pos":"neg"}">${signed(profit)}</b></div>
+    <div><span>Sprzedane</span><b>${soldN} szt.</b></div>
+    <div><span>W sprzedaży</span><b>${stockN} szt. · ${zl(stockVal)}</b></div>
+    <div><span>Przychód</span><b>${zl(revenue)}</b></div>
+  </div>`;
+}
+function tradeCardHTML(n){
+  const d=tradeData(n),c=tradeCalc(d),f=F(n.folder);
+  const allView=(activeFolder===ALL_ID||!!searchQuery);
+  const line=`Kupno ${zl(money(d.buy))} · Koszty ${zl(c.costs)}`+(c.sold?` · Sprzedaż ${zl(money(d.sell))}`:"");
+  const right=c.sold
+    ?`<div class="trade-profit ${c.profit>=0?"pos":"neg"}">${signed(c.profit)}</div>`
+    :`<div class="trade-profit pend">W sprzedaży</div>`;
+  return `<div class="card trade-type${n.star?" star-on":""}" data-id="${n.id}" onclick="openTradeSheet('${n.id}')">
+    <div class="trade-body">
+      <div class="trade-title">${esc(d.model||n.title||"Transakcja")}</div>
+      <div class="trade-line">${line}</div>
+      <div class="doc-card-meta">${fmtDate(n.ts)}${allView&&f?" · "+esc(f.name):""}</div>
+    </div>
+    ${right}
+    <div class="c-acts">
+      <button class="mini danger" onclick="event.stopPropagation();del('${n.id}')" aria-label="Usuń"><svg viewBox="0 0 24 24">${ICO.del}</svg></button>
+    </div>
+  </div>`;
+}
+
+let tradeEditId=null;
+function openTradeSheet(id){
+  _fabOpen=false;$("#fabGroup").classList.remove("open");
+  tradeEditId=id||null;
+  const n=id?notes.find(x=>x.id===id):null;
+  const d=n?tradeData(n):{model:"",buy:"",costs:[],sell:null};
+  $("#trHead").textContent=n?"Edytuj transakcję":"Nowa transakcja";
+  $("#trModel").value=d.model||"";
+  $("#trBuy").value=numIn(d.buy);
+  $("#trSell").value=numIn(d.sell);
+  $("#trCosts").innerHTML="";
+  (d.costs||[]).forEach(c=>addCostRow(c.name,c.amount));
+  updateTradeResult();
+  openSheet("sheetTrade");
+  if(!n)setTimeout(()=>$("#trModel").focus(),350);
+}
+function addCostRow(name,amount){
+  const row=document.createElement("div");row.className="tr-cost";
+  row.innerHTML=`<input class="inp" placeholder="Nazwa kosztu"><input class="inp" inputmode="decimal" placeholder="zł"><button type="button" class="mini danger" aria-label="Usuń koszt"><svg viewBox="0 0 24 24">${ICO.x}</svg></button>`;
+  const [ni,ai]=row.querySelectorAll("input");
+  ni.value=name||"";ai.value=numIn(amount);
+  row.querySelector("button").onclick=()=>{row.remove();updateTradeResult();};
+  $("#trCosts").appendChild(row);
+  if(amount==null)(name?ai:ni).focus();
+  updateTradeResult();
+}
+function readTradeForm(){
+  const sellRaw=$("#trSell").value.trim();
+  return {
+    model:$("#trModel").value.trim(),
+    buy:money($("#trBuy").value),
+    costs:[...document.querySelectorAll("#trCosts .tr-cost")].map(r=>{
+      const [a,b]=r.querySelectorAll("input");return {name:a.value.trim(),amount:money(b.value)};
+    }).filter(c=>c.name||c.amount),
+    sell:sellRaw?money(sellRaw):null
+  };
+}
+function updateTradeResult(){
+  const d=readTradeForm(),c=tradeCalc(d);
+  $("#trResult").innerHTML=`Wydano: <b>${zl(c.spent)}</b> (zakup ${zl(d.buy)} + koszty ${zl(c.costs)})<br>`+
+    (c.sold?`Zysk: <b class="${c.profit>=0?"pos":"neg"}">${signed(c.profit)}</b>`:`Zysk: <b class="pend">po sprzedaży</b>`);
+}
+$("#sheetTrade").addEventListener("input",updateTradeResult);
+async function saveTrade(){
+  const d=readTradeForm();
+  if(!d.model){toast("Podaj model");$("#trModel").focus();return;}
+  const text=JSON.stringify(d);
+  try{
+    if(tradeEditId){
+      const r=await fetch(API+"/edit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:tradeEditId,text,title:d.model})});
+      if(!r.ok)throw new Error(r.status);
+      const n=notes.find(x=>x.id===tradeEditId);if(n){n.text=text;n.title=d.model;}
+    }else{
+      const sub=activeFolder===HANDEL_ID?activeSub:null;
+      const r=await fetch(API+"/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,title:d.model,folder:HANDEL_ID,subfolder:sub,type:"trade"})});
+      const j=await r.json();
+      if(!j.note)throw new Error(j.error||r.status);
+      notes.push(j.note);
+    }
+    closeSheets();renderAll();toast("Zapisano transakcję");
+  }catch(e){toast("Nie udało się zapisać");}
 }
 
 // ---------- MODAL: DODAJ NOTATKĘ ----------
