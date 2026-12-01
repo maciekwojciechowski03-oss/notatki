@@ -660,6 +660,7 @@
     </div>
   </div>
   <div class="field"><label for="trSell">Cena sprzedaży (zł) — puste = jeszcze nie sprzedany</label><input class="inp" id="trSell" inputmode="decimal" placeholder="Nie sprzedany"></div>
+  <div class="field" id="trSoldAtField"><label for="trSoldAt">Data sprzedaży</label><input class="inp" type="date" id="trSoldAt"></div>
   <div class="tr-result" id="trResult"></div>
   <div class="sheet-actions">
     <button class="btn btn-ghost" onclick="closeSheets()">Anuluj</button>
@@ -759,7 +760,7 @@
 
 <div class="toast" id="toast"></div>
 
-<div class="app-version">v01.12.2026 13:00</div>
+<div class="app-version">v01.12.2026 13:30</div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -1254,6 +1255,7 @@ function money(v){
 function zl(x){return (Math.round(x*100)/100).toLocaleString("pl-PL",{maximumFractionDigits:2})+" zł";}
 function signed(x){return (x>0?"+":"")+zl(x);}
 function numIn(x){return x==null||x===""?"":String(x).replace(".",",");}
+function isoDay(ts){const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function tradeData(n){
   try{const d=JSON.parse(n.text);if(d&&typeof d==="object")return d;}catch(e){}
   return {model:n.title||n.text||"",buy:0,costs:[],sell:null};
@@ -1305,7 +1307,7 @@ function tradeCardHTML(n){
     <div class="trade-body">
       <div class="trade-title">${esc(d.model||n.title||"Transakcja")}</div>
       <div class="trade-line">${line}</div>
-      <div class="doc-card-meta">${fmtDate(n.ts)}${allView&&f?" · "+esc(f.name):""}</div>
+      <div class="doc-card-meta">${fmtDate(n.ts)}${c.sold&&d.soldAt?" · sprzedany "+fmtDate(d.soldAt):""}${allView&&f?" · "+esc(f.name):""}</div>
     </div>
     ${right}
     <div class="c-acts">
@@ -1324,6 +1326,7 @@ function openTradeSheet(id){
   $("#trModel").value=d.model||"";
   $("#trBuy").value=numIn(d.buy);
   $("#trSell").value=numIn(d.sell);
+  $("#trSoldAt").value=d.soldAt?isoDay(d.soldAt):(n&&d.sell!=null?isoDay(n.ts):"");
   $("#trCosts").innerHTML="";
   (d.costs||[]).forEach(c=>addCostRow(c.name,c.amount));
   updateTradeResult();
@@ -1353,6 +1356,8 @@ function readTradeForm(){
 }
 function updateTradeResult(){
   const d=readTradeForm(),c=tradeCalc(d);
+  $("#trSoldAtField").style.display=c.sold?"":"none";
+  if(c.sold&&!$("#trSoldAt").value)$("#trSoldAt").value=isoDay(Date.now());
   $("#trResult").innerHTML=`Wydano: <b>${zl(c.spent)}</b> (zakup ${zl(d.buy)} + koszty ${zl(c.costs)})<br>`+
     (c.sold?`Zysk: <b class="${c.profit>=0?"pos":"neg"}">${signed(c.profit)}</b>`:`Zysk: <b class="pend">po sprzedaży</b>`);
 }
@@ -1361,7 +1366,10 @@ async function saveTrade(){
   const d=readTradeForm();
   if(!d.model){toast("Podaj model");$("#trModel").focus();return;}
   const prev=tradeEditId?notes.find(x=>x.id===tradeEditId):null;
-  if(d.sell!=null)d.soldAt=(prev&&tradeData(prev).soldAt)||Date.now();
+  if(d.sell!=null){
+    const v=$("#trSoldAt").value; // południe lokalnie, żeby strefa czasowa nie przesunęła dnia
+    d.soldAt=v?new Date(v+"T12:00").getTime():((prev&&tradeData(prev).soldAt)||Date.now());
+  }
   const text=JSON.stringify(d);
   try{
     if(tradeEditId){
